@@ -29,47 +29,53 @@ textarea{width:100%;height:90px;font-size:12px;background:var(--card);color:var(
 [hidden]{display:none!important}
 </style></head><body><main>
 <h1>🎄 길드 크리스마스 트리</h1>
-<div class="tabs"><button id="tM" class="on">내 오너먼트 만들기</button><button id="tO">길드장용 합성</button></div>
+<div class="tabs"><button id="tM" class="on">내 오너먼트 등록</button><button id="tO">길드 현황</button></div>
 <canvas id="tree" width="1199" height="1816"></canvas>
 
 <section id="pM">
-<div class="card"><h2>① 자리 선택</h2><div id="slotInfo" class="mut">트리에서 번호가 보이는 빨간 동그라미(빈 자리)를 눌러 내 자리를 고르세요. 이미 채워진 자리는 고를 수 없어요.</div></div>
+<div class="card"><h2>① 자리 선택</h2><div id="slotInfo" class="mut">트리에서 빨간 번호가 표시된 빈자리를 눌러 선택하세요. 이미 등록된 자리는 선택할 수 없습니다.</div></div>
 <div class="card"><h2>② 사진 올리고 영역 맞추기</h2>
 <input type="file" id="file" accept="image/*">
 <canvas id="crop" width="300" height="300"></canvas>
 <input type="range" id="zoom" min="1" max="4" step="0.01" value="1">
 <div class="mut">드래그로 위치 이동, 슬라이더(또는 마우스 휠)로 확대/축소. 원 안에 보이는 부분이 들어갑니다.</div></div>
 <div class="card"><h2>③ 캐릭터명</h2><input type="text" id="nm" maxlength="12" placeholder="캐릭터명 (최대 12자)" autocomplete="off"></div>
-<div class="card"><h2>④ 저장해서 길드장에게 보내기</h2>
-<div class="btns"><button class="pri" id="save">파일로 저장</button><button id="copy">코드 복사</button></div>
-<textarea id="code" hidden readonly></textarea>
-<div class="mut">카카오톡 안에서 파일 저장이 안 되면 "코드 복사"를 쓰거나, 오른쪽 위 메뉴에서 다른 브라우저(크롬·사파리)로 열어 주세요.</div>
-<div id="msg" class="mut" style="margin-top:6px"></div></div>
+<div class="card"><h2>④ 선택한 빈자리에 바로 등록하기</h2>
+<div class="btns"><button class="pri" id="save">사진 등록</button></div>
+<div class="mut">등록하면 모든 길드원의 트리에 자동으로 반영됩니다. 한 번 등록한 자리는 수정하거나 삭제할 수 없습니다.</div>
+<div id="msg" class="mut" style="margin-top:6px">Firebase 연결을 준비하고 있습니다…</div></div>
 </section>
 
 <section id="pO" hidden>
-<div class="card"><h2>길드원 제출물 불러오기</h2>
-<input type="file" id="files" multiple>
-<div class="mut" style="margin:6px 0">길드원이 보낸 파일을 한꺼번에 선택하거나, 코드를 붙여넣어 추가하세요.</div>
-<textarea id="paste" placeholder="코드 붙여넣기"></textarea>
-<div class="btns"><button id="add">코드 추가</button></div></div>
-<div class="card"><h2 id="cnt">0명 등록</h2><div id="list"></div>
-<div class="mut" style="margin-top:8px">현재 합성 상태를 담은 공개용 파일(index.html)을 만들어요. GitHub에 올려 덮어쓰면 길드원 모두가 채워진 자리를 볼 수 있어요.</div>
-<div class="btns"><button class="pri" id="pubBtn">🎄 공개용 파일 만들기(index.html)</button></div>
-<div class="btns"><button class="pri" id="png">완성 트리 PNG 저장</button><button id="clr">전체 비우기</button></div>
+<div class="card"><h2>길드원 등록 현황</h2><div id="cnt" class="mut">등록 현황을 불러오는 중…</div><div id="list"></div>
+<div class="mut" style="margin-top:8px">사진 등록은 빈자리에서만 가능하며, 등록된 사진은 누구도 수정하거나 삭제할 수 없습니다.</div>
+<div class="btns"><button class="pri" id="png">완성 트리 PNG 저장</button></div>
 <img id="out" hidden style="width:100%;margin-top:8px;border-radius:10px" alt="완성 트리">
 <div id="msgO" class="mut" style="margin-top:6px"></div></div>
 </section>
 </main>
-<script type="application/json" id="pub">[]</script>
-<script>
-const ORIG='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
-const PA='<scr'+'ipt type="application/json" id="pub">',PZ='</scr'+'ipt>';
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getFirestore, collection, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyC5MMI6HEJz1aBZv3V1ZaOKgteVWujaA6E",
+  authDomain: "guild-christmas-tree.firebaseapp.com",
+  projectId: "guild-christmas-tree",
+  storageBucket: "guild-christmas-tree.firebasestorage.app",
+  messagingSenderId: "972603882268",
+  appId: "1:972603882268:web:01436e84213580b9a698d9"
+};
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+const authReady = signInAnonymously(auth);
 const $=id=>document.getElementById(id);
 const SLOTS=[[592, 231, 50], [354, 369, 49], [793, 341, 48], [510, 403, 45], [660, 449, 45], [264, 571, 49], [940, 508, 46], [409, 638, 47], [581, 676, 46], [788, 636, 49], [1026, 747, 50], [167, 836, 48], [343, 857, 45], [693, 857, 45], [561, 953, 46], [902, 873, 47], [803, 1023, 43], [1074, 1031, 47], [101, 1099, 45], [244, 1063, 47], [433, 1078, 47], [561, 1250, 44], [689, 1158, 47], [942, 1206, 48], [327, 1305, 47], [1085, 1335, 48], [128, 1406, 48], [805, 1407, 47], [448, 1458, 47], [652, 1466, 47], [952, 1534, 49], [272, 1582, 48], [402, 1695, 43], [568, 1694, 47], [814, 1673, 47], [1122, 1508, 46], [942, 1370, 45], [936, 1046, 45]];
 const FONT="'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif";
 const tree=new Image(),cv=$('tree'),c=cv.getContext('2d');
-let pubE={},mode='M',sel=null,mine={img:null,name:''},subs=[],raf=0;
+let pubE={},mode='M',sel=null,mine={img:null,name:''},raf=0;
 
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const nameCache=new Map();
@@ -121,7 +127,7 @@ function badge(i,on){
   c.fillStyle=on?'#4a2c04':'#fff';c.font='bold '+(on?26:19)+'px '+FONT;c.textAlign='center';c.textBaseline='middle';
   c.fillText(i+1,x,y+1);c.restore();
 }
-function entries(){const m={};subs.forEach(s=>{if(!m[s.slot])m[s.slot]=s});return m}
+function entries(){return pubE}
 function render(){
   if(!tree.naturalWidth)return;
   c.drawImage(tree,0,0);
@@ -142,7 +148,7 @@ cv.addEventListener('click',ev=>{
   let best=-1,bd=1e9;
   SLOTS.forEach((s,i)=>{const d=Math.hypot(px-s[0],py-s[1]);if(d<s[2]+14&&d<bd){bd=d;best=i}});
   if(best<0)return;
-  if(pubE[best+1]){$('slotInfo').textContent=(best+1)+'번은 이미 사용 중이에요. 빨간 번호가 보이는 다른 자리를 골라 주세요.';return}
+  if(pubE[best+1]){$('slotInfo').textContent=(best+1)+'번은 이미 등록된 자리예요. 다른 빈자리를 골라 주세요.';return}
   sel=best+1;
   $('slotInfo').textContent='선택한 자리: '+sel+'번 (다른 번호를 누르면 바꿀 수 있어요)';
   sched();
@@ -181,61 +187,41 @@ cc.addEventListener('pointermove',e=>{
 cc.addEventListener('pointerup',()=>drag=null);cc.addEventListener('pointercancel',()=>drag=null);
 $('nm').oninput=e=>{mine.name=e.target.value.trim();sched()};
 
-/* save (member) */
+/* Firebase shared registration */
 function pack(){
-  if(!sel||!mine.img||!mine.name){$('msg').textContent='자리 선택, 사진, 캐릭터명을 모두 채워 주세요.';return null}
-  return JSON.stringify({v:1,slot:sel,name:mine.name,img:mine.img.toDataURL('image/jpeg',.75)});
+  if(!sel||!mine.img||!mine.name){$('msg').textContent='자리 선택, 사진, 캐릭터명을 모두 입력해 주세요.';return null}
+  return {slot:sel,name:mine.name.trim(),img:mine.img.toDataURL('image/jpeg',.75)};
 }
-function dl(name,data,type){const b=data instanceof Blob?data:new Blob([data],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},2000)}
-function showCode(p){const t=$('code');t.hidden=false;t.value=p;t.select()}
-$('save').onclick=()=>{
-  const p=pack();if(!p)return;
-  dl('ornament_'+String(sel).padStart(2,'0')+'_'+mine.name+'.txt',p,'text/plain');showCode(p);
-  $('msg').textContent='파일 저장을 시도했어요. 저장이 안 되면 아래 코드를 복사해서 길드장에게 보내 주세요.';
-};
-$('copy').onclick=async()=>{
-  const p=pack();if(!p)return;showCode(p);
-  try{await navigator.clipboard.writeText(p);$('msg').textContent='코드를 복사했어요. 길드장에게 붙여넣어 보내 주세요.'}
-  catch(e){$('msg').textContent='아래 코드를 길게 눌러 전체 복사해 주세요.'}
-};
-
-/* owner */
 const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
-function persist(){try{localStorage.setItem('gt2',JSON.stringify(subs.map(s=>({slot:s.slot,name:s.name,src:s.src}))))}catch(e){}}
-async function addText(t){
+$('save').onclick=async()=>{
+  const data=pack();if(!data)return;
+  if(pubE[data.slot]){$('msg').textContent='이미 다른 길드원이 등록한 자리입니다. 다른 빈자리를 선택해 주세요.';return}
+  const btn=$('save');btn.disabled=true;$('msg').textContent='등록 중입니다…';
   try{
-    const o=JSON.parse(t.trim()),slot=parseInt(o.slot);
-    if(o.v!==1||!slot||slot<1||slot>SLOTS.length||!/^data:image\/(jpeg|png);base64,/.test(o.img))throw 0;
-    const name=String(o.name||'').slice(0,12);
-    subs.push({slot,name,src:o.img,img:await loadImg(o.img)});return true;
-  }catch(e){return false}
-}
+    await authReady;
+    const user=auth.currentUser;
+    if(!user)throw new Error('익명 인증에 실패했습니다. 페이지를 새로고침해 주세요.');
+    await setDoc(doc(db,'ornaments',String(data.slot)),{name:data.name,img:data.img,uid:user.uid});
+    $('msg').textContent='등록 요청이 완료됐습니다. 전체 길드원 화면에 반영되는 중입니다.';
+    sel=null;mine={img:null,name:''};im=null;$('file').value='';$('nm').value='';$('zoom').value=1;cropDraw();
+    $('slotInfo').textContent='등록이 완료되었습니다. 다른 빈자리를 선택할 수 있습니다.';sched();
+  }catch(e){
+    console.error(e);
+    $('msg').textContent=(e.code==='permission-denied')?'등록 실패: 이미 사용 중인 자리이거나 보안 규칙에서 거부되었습니다. 다른 빈자리를 선택해 주세요.':'등록에 실패했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.';
+  }finally{btn.disabled=false}
+};
 function renderList(){
-  const L=$('list');L.textContent='';const n={};subs.forEach(s=>n[s.slot]=(n[s.slot]||0)+1);
-  subs.forEach(s=>{
-    const r=document.createElement('div');r.className='row'+(n[s.slot]>1?' dup':'');
-    const th=new Image();th.src=s.src;th.width=40;th.height=40;
-    const nm=document.createElement('span');nm.textContent=s.name;
-    const sl=document.createElement('select');
-    for(let i=1;i<=SLOTS.length;i++){const o=document.createElement('option');o.value=i;o.textContent=i+'번';sl.appendChild(o)}
-    sl.value=s.slot;sl.onchange=()=>{s.slot=+sl.value;persist();renderList();sched()};
-    const del=document.createElement('button');del.textContent='삭제';
-    del.onclick=()=>{subs.splice(subs.indexOf(s),1);persist();renderList();sched()};
-    r.append(th,nm,sl,del);L.appendChild(r);
+  const L=$('list');L.textContent='';
+  const keys=Object.keys(pubE).map(Number).sort((a,b)=>a-b);
+  keys.forEach(slot=>{
+    const e=pubE[slot],r=document.createElement('div');r.className='row';
+    const th=new Image();th.src=e.img.src;th.width=40;th.height=40;
+    const nm=document.createElement('span');nm.textContent=slot+'번 · '+e.name;
+    r.append(th,nm);L.appendChild(r);
   });
-  const dup=Object.keys(n).filter(k=>n[k]>1).length,free=[];
-  for(let i=1;i<=SLOTS.length;i++)if(!n[i])free.push(i);
-  $('cnt').textContent=subs.length+'명 등록 · 빈 자리 '+free.length+'개'+(dup?' · 중복 자리 '+dup+'건(빨간 줄, 자리를 바꿔 주세요)':'');
+  $('cnt').textContent=keys.length+'명 등록 · 빈 자리 '+(SLOTS.length-keys.length)+'개 남음';
 }
-async function ingest(texts){
-  let ok=0;for(const t of texts)if(await addText(t))ok++;
-  $('msgO').textContent=ok+'개 추가'+(ok<texts.length?', '+(texts.length-ok)+'개는 형식이 맞지 않아 건너뜀':'');
-  persist();renderList();sched();
-}
-$('files').onchange=async e=>{const a=[];for(const f of e.target.files)a.push(await f.text());await ingest(a);e.target.value=''};
-$('add').onclick=async()=>{const t=$('paste').value;if(t.trim()){await ingest([t]);$('paste').value=''}};
-$('clr').onclick=()=>{if($('clr').dataset.arm){subs=[];persist();renderList();sched();delete $('clr').dataset.arm;$('clr').textContent='전체 비우기'}
-  else{$('clr').dataset.arm=1;$('clr').textContent='정말 비울까요? 한 번 더 누르면 삭제'}};
+
 $('png').onclick=()=>{
   mode='O';render();
   cv.toBlob(b=>{
@@ -245,19 +231,32 @@ $('png').onclick=()=>{
 };
 function setMode(m){mode=m;$('pM').hidden=m!=='M';$('pO').hidden=m!=='O';$('tM').classList.toggle('on',m==='M');$('tO').classList.toggle('on',m==='O');render()}
 $('tM').onclick=()=>setMode('M');$('tO').onclick=()=>setMode('O');
-$('pubBtn').onclick=async()=>{
-  const m=entries(),arr=Object.keys(m).map(k=>({slot:+k,name:m[k].name,src:m[k].src})).sort((x,y)=>x.slot-y.slot);
-  const i=ORIG.indexOf(PA),j=ORIG.indexOf(PZ,i);
-  const html=ORIG.slice(0,i+PA.length)+JSON.stringify(arr).replace(/</g,'\\u003c')+ORIG.slice(j);
-  persist();dl('index.html',html,'text/html');
-  $('msgO').textContent='index.html을 내려받았어요. GitHub 저장소에 이 파일을 올려 덮어쓰면 길드원 화면에 반영돼요.';
-};
+
 (async()=>{
-  let pub=[];try{pub=JSON.parse($('pub').textContent)}catch(e){}
-  for(const s of pub){try{pubE[s.slot]={slot:s.slot,name:s.name,src:s.src,img:await loadImg(s.src)}}catch(e){}}
-  try{const a=JSON.parse(localStorage.getItem('gt2')||'[]');for(const s of a){try{subs.push({slot:s.slot,name:s.name,src:s.src,img:await loadImg(s.src)})}catch(e){}}}catch(e){}
-  if(!subs.length)Object.values(pubE).forEach(p=>subs.push({...p}));
-  renderList();render();
-  try{if(localStorage.getItem('gt_tab')==='O'){localStorage.removeItem('gt_tab');setMode('O');$('msgO').textContent='공개 완료! 링크 페이지에 반영됐어요.'}}catch(e){}
+  try{
+    await authReady;
+    $('msg').textContent='연결되었습니다. 빈자리를 선택해 사진을 등록해 주세요.';
+  }catch(e){
+    console.error(e);
+    $('msg').textContent='익명 인증에 실패했습니다. Firebase Authentication 설정을 확인해 주세요.';
+  }
 })();
+onSnapshotStart();
+function onSnapshotStart(){
+  onSnapshot(collection(db,'ornaments'),async snapshot=>{
+    const next={};
+    for(const d of snapshot.docs){
+      const slot=Number(d.id),v=d.data();
+      if(!Number.isInteger(slot)||slot<1||slot>SLOTS.length||typeof v.img!=='string'||typeof v.name!=='string')continue;
+      try{next[slot]={slot,name:v.name,img:await loadImg(v.img)}}catch(e){console.warn('이미지 로드 실패',slot,e)}
+    }
+    pubE=next;
+    if(sel&&pubE[sel]){sel=null;$('slotInfo').textContent='선택했던 자리가 다른 길드원에 의해 먼저 등록됐습니다. 다른 빈자리를 선택해 주세요.'}
+    renderList();sched();
+  },error=>{
+    console.error(error);
+    $('msg').textContent='데이터를 불러오지 못했습니다. Firestore 보안 규칙과 인터넷 연결을 확인해 주세요.';
+    $('msgO').textContent='공유 데이터를 불러오지 못했습니다.';
+  });
+}
 </script></body></html>
