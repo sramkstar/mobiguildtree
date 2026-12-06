@@ -14,6 +14,7 @@ h1{font-size:20px;margin:4px 0 10px}
 .tabs button{flex:1}
 button,select,input[type=text]{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
 button{cursor:pointer}button.on,button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.adminbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}.adminbar button{font-size:13px}.admin{color:#18794e;font-weight:700}
 #tree{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--line);cursor:pointer}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
 .card h2{font-size:15px;margin:0 0 6px}
@@ -29,6 +30,7 @@ textarea{width:100%;height:90px;font-size:12px;background:var(--card);color:var(
 [hidden]{display:none!important}
 </style></head><body><main>
 <h1>🎄 길드 크리스마스 트리</h1>
+<div class="adminbar"><button id="adminLogin">관리자 Google 로그인</button><button id="adminLogout" hidden>관리자 로그아웃</button><span id="adminStatus" class="mut">일반 길드원 모드</span></div>
 <div class="tabs"><button id="tM" class="on">내 오너먼트 등록</button><button id="tO">길드 현황</button></div>
 <canvas id="tree" width="1199" height="1816"></canvas>
 
@@ -42,13 +44,13 @@ textarea{width:100%;height:90px;font-size:12px;background:var(--card);color:var(
 <div class="card"><h2>③ 캐릭터명</h2><input type="text" id="nm" maxlength="12" placeholder="캐릭터명 (최대 12자)" autocomplete="off"></div>
 <div class="card"><h2>④ 선택한 빈자리에 바로 등록하기</h2>
 <div class="btns"><button class="pri" id="save">사진 등록</button></div>
-<div class="mut">등록하면 모든 길드원의 트리에 자동으로 반영됩니다. 한 번 등록한 자리는 수정하거나 삭제할 수 없습니다.</div>
+<div class="mut">등록하면 모든 길드원의 트리에 자동으로 반영됩니다. 일반 길드원은 등록 후 수정·삭제할 수 없으며, 관리자는 Google 로그인 후 관리할 수 있습니다.</div>
 <div id="msg" class="mut" style="margin-top:6px">Firebase 연결을 준비하고 있습니다…</div></div>
 </section>
 
 <section id="pO" hidden>
 <div class="card"><h2>길드원 등록 현황</h2><div id="cnt" class="mut">등록 현황을 불러오는 중…</div><div id="list"></div>
-<div class="mut" style="margin-top:8px">사진 등록은 빈자리에서만 가능하며, 등록된 사진은 누구도 수정하거나 삭제할 수 없습니다.</div>
+<div class="mut" style="margin-top:8px">일반 길드원은 빈자리에만 등록할 수 있습니다. 관리자는 Google 로그인 후 등록된 사진과 이름을 수정하거나 삭제할 수 있습니다.</div>
 <div class="btns"><button class="pri" id="png">완성 트리 PNG 저장</button></div>
 <img id="out" hidden style="width:100%;margin-top:8px;border-radius:10px" alt="완성 트리">
 <div id="msgO" class="mut" style="margin-top:6px"></div></div>
@@ -56,8 +58,8 @@ textarea{width:100%;height:90px;font-size:12px;background:var(--card);color:var(
 </main>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getFirestore, collection, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { getAuth, signInAnonymously, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC5MMI6HEJz1aBZv3V1ZaOKgteVWujaA6E",
@@ -70,14 +72,36 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
-const authReady = signInAnonymously(auth);
+const ADMIN_EMAIL = "tskikoururi@gmail.com";
+const authReady = (async()=>{
+  await auth.authStateReady();
+  if(!auth.currentUser) await signInAnonymously(auth);
+  return auth.currentUser;
+})();
 const $=id=>document.getElementById(id);
 const SLOTS=[[592, 231, 50], [354, 369, 49], [793, 341, 48], [510, 403, 45], [660, 449, 45], [264, 571, 49], [940, 508, 46], [409, 638, 47], [581, 676, 46], [788, 636, 49], [1026, 747, 50], [167, 836, 48], [343, 857, 45], [693, 857, 45], [561, 953, 46], [902, 873, 47], [803, 1023, 43], [1074, 1031, 47], [101, 1099, 45], [244, 1063, 47], [433, 1078, 47], [561, 1250, 44], [689, 1158, 47], [942, 1206, 48], [327, 1305, 47], [1085, 1335, 48], [128, 1406, 48], [805, 1407, 47], [448, 1458, 47], [652, 1466, 47], [952, 1534, 49], [272, 1582, 48], [402, 1695, 43], [568, 1694, 47], [814, 1673, 47], [1122, 1508, 46], [942, 1370, 45], [936, 1046, 45]];
 const FONT="'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif";
 const tree=new Image(),cv=$('tree'),c=cv.getContext('2d');
-let pubE={},mode='M',sel=null,mine={img:null,name:''},raf=0;
+let pubE={},mode='M',sel=null,mine={img:null,name:''},raf=0,isAdmin=false,editingSlot=null;
 
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function refreshAdminUI(user){
+  isAdmin=!!(user && user.email===ADMIN_EMAIL && user.emailVerified);
+  $('adminLogin').hidden=isAdmin;
+  $('adminLogout').hidden=!isAdmin;
+  $('adminStatus').textContent=isAdmin?'관리자 로그인됨 · '+ADMIN_EMAIL:'일반 길드원 모드';
+  $('adminStatus').className=isAdmin?'mut admin':'mut';
+  renderList();sched();
+}
+onAuthStateChanged(auth,user=>refreshAdminUI(user));
+$('adminLogin').onclick=async()=>{
+  try{
+    await signInWithPopup(auth,new GoogleAuthProvider());
+    if(!isAdmin){alert('로그인한 Google 계정이 관리자 계정과 일치하지 않습니다.');await signOut(auth);await signInAnonymously(auth);}
+  }catch(e){console.error(e);alert('관리자 로그인에 실패했습니다. Google 로그인 설정과 승인된 도메인을 확인해 주세요.');}
+};
+$('adminLogout').onclick=async()=>{try{await signOut(auth);await signInAnonymously(auth)}catch(e){console.error(e);alert('로그아웃에 실패했습니다.')}};
+
 const nameCache=new Map();
 function nameLayers(t,maxW){
   const key=t+'|'+maxW;if(nameCache.has(key))return nameCache.get(key);
@@ -148,7 +172,7 @@ cv.addEventListener('click',ev=>{
   let best=-1,bd=1e9;
   SLOTS.forEach((s,i)=>{const d=Math.hypot(px-s[0],py-s[1]);if(d<s[2]+14&&d<bd){bd=d;best=i}});
   if(best<0)return;
-  if(pubE[best+1]){$('slotInfo').textContent=(best+1)+'번은 이미 등록된 자리예요. 다른 빈자리를 골라 주세요.';return}
+  if(pubE[best+1]){if(isAdmin){beginEdit(best+1);return}$('slotInfo').textContent=(best+1)+'번은 이미 등록된 자리예요. 다른 빈자리를 골라 주세요.';return}
   sel=best+1;
   $('slotInfo').textContent='선택한 자리: '+sel+'번 (다른 번호를 누르면 바꿀 수 있어요)';
   sched();
@@ -195,31 +219,56 @@ function pack(){
 const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
 $('save').onclick=async()=>{
   const data=pack();if(!data)return;
-  if(pubE[data.slot]){$('msg').textContent='이미 다른 길드원이 등록한 자리입니다. 다른 빈자리를 선택해 주세요.';return}
-  const btn=$('save');btn.disabled=true;$('msg').textContent='등록 중입니다…';
+  const isEditing=!!(isAdmin && editingSlot===data.slot && pubE[data.slot]);
+  if(pubE[data.slot]&&!isEditing){$('msg').textContent='이미 등록된 자리입니다. 관리자는 현황 화면에서 수정할 수 있습니다.';return}
+  const btn=$('save');btn.disabled=true;$('msg').textContent=isEditing?'수정 중입니다…':'등록 중입니다…';
   try{
     await authReady;
     const user=auth.currentUser;
-    if(!user)throw new Error('익명 인증에 실패했습니다. 페이지를 새로고침해 주세요.');
-    await setDoc(doc(db,'ornaments',String(data.slot)),{name:data.name,img:data.img,uid:user.uid});
-    $('msg').textContent='등록 요청이 완료됐습니다. 전체 길드원 화면에 반영되는 중입니다.';
-    sel=null;mine={img:null,name:''};im=null;$('file').value='';$('nm').value='';$('zoom').value=1;cropDraw();
-    $('slotInfo').textContent='등록이 완료되었습니다. 다른 빈자리를 선택할 수 있습니다.';sched();
+    if(!user)throw new Error('인증에 실패했습니다. 페이지를 새로고침해 주세요.');
+    if(isEditing){
+      if(!isAdmin)throw new Error('관리자 권한이 없습니다.');
+      await updateDoc(doc(db,'ornaments',String(data.slot)),{name:data.name,img:data.img});
+      $('msg').textContent='수정이 완료되었습니다.';
+    }else{
+      await setDoc(doc(db,'ornaments',String(data.slot)),{name:data.name,img:data.img,uid:user.uid});
+      $('msg').textContent='등록 요청이 완료됐습니다. 전체 길드원 화면에 반영되는 중입니다.';
+    }
+    sel=null;editingSlot=null;$('save').textContent='사진 등록';mine={img:null,name:''};im=null;$('file').value='';$('nm').value='';$('zoom').value=1;cropDraw();
+    $('slotInfo').textContent=isEditing?'수정이 완료되었습니다.':'등록이 완료되었습니다. 다른 빈자리를 선택할 수 있습니다.';sched();
   }catch(e){
     console.error(e);
-    $('msg').textContent=(e.code==='permission-denied')?'등록 실패: 이미 사용 중인 자리이거나 보안 규칙에서 거부되었습니다. 다른 빈자리를 선택해 주세요.':'등록에 실패했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.';
+    $('msg').textContent=(e.code==='permission-denied')?'작업 실패: 관리자 권한 또는 Firebase 보안 규칙을 확인해 주세요.':'작업에 실패했습니다. 인터넷 연결과 로그인 상태를 확인해 주세요.';
   }finally{btn.disabled=false}
 };
+function beginEdit(slot){
+  if(!isAdmin||!pubE[slot])return;
+  const e=pubE[slot];sel=slot;editingSlot=slot;mine.name=e.name;$('nm').value=e.name;
+  im=e.img;base=Math.max(300/im.naturalWidth,300/im.naturalHeight);$('zoom').value=1;mx=im.naturalWidth/2;my=im.naturalHeight/2;cropDraw();
+  $('slotInfo').textContent=slot+'번 자리 수정 중입니다. 사진을 바꾸거나 이름을 수정한 뒤 저장하세요.';
+  $('save').textContent='수정 내용 저장';setMode('M');window.scrollTo({top:0,behavior:'smooth'});
+}
+
 function renderList(){
-  const L=$('list');L.textContent='';
+  const L=$('list');if(!L)return;L.textContent='';
   const keys=Object.keys(pubE).map(Number).sort((a,b)=>a-b);
   keys.forEach(slot=>{
     const e=pubE[slot],r=document.createElement('div');r.className='row';
     const th=new Image();th.src=e.img.src;th.width=40;th.height=40;
     const nm=document.createElement('span');nm.textContent=slot+'번 · '+e.name;
-    r.append(th,nm);L.appendChild(r);
+    r.append(th,nm);
+    if(isAdmin){
+      const edit=document.createElement('button');edit.textContent='수정';edit.onclick=()=>beginEdit(slot);
+      const del=document.createElement('button');del.textContent='삭제';del.onclick=async()=>{
+        if(!confirm(slot+'번 사진과 이름을 삭제할까요? 삭제 후 해당 자리는 다시 빈자리로 등록할 수 있습니다.'))return;
+        try{await deleteDoc(doc(db,'ornaments',String(slot)));}
+        catch(err){console.error(err);alert('삭제하지 못했습니다. 관리자 로그인과 Firebase 보안 규칙을 확인해 주세요.');}
+      };
+      r.append(edit,del);
+    }
+    L.appendChild(r);
   });
-  $('cnt').textContent=keys.length+'명 등록 · 빈 자리 '+(SLOTS.length-keys.length)+'개 남음';
+  $('cnt').textContent=keys.length+'명 등록 · 빈 자리 '+(SLOTS.length-keys.length)+'개 남음'+(isAdmin?' · 관리자 관리 모드':'');
 }
 
 $('png').onclick=()=>{
