@@ -141,49 +141,99 @@ function drawName(t,x,y,maxW){
   c.restore();
 }
 function drawOrnamentFrame(x,y,r,index){
+  // 선명한 보석 에나멜과 금속 장식: 슬롯 좌표/반지름은 변경하지 않음
   const palettes=[
-    ['#7b101b','#f4c45b','#fff0b0','#a51d2a'],
-    ['#075b3b','#f5d77a','#fff4c5','#0c8052'],
-    ['#9b5b08','#ffe08a','#fff8d8','#c88719'],
-    ['#173f70','#f5d17a','#fff4c7','#2868a0'],
-    ['#74234e','#f6d27a','#fff1c1','#a43a70']
+    {base:'#c90024',dark:'#690014',light:'#ff5262',gem:'#ff1738'},
+    {base:'#00834a',dark:'#003d28',light:'#5dffad',gem:'#00d878'},
+    {base:'#f0a900',dark:'#8a4700',light:'#fff09a',gem:'#ffc928'},
+    {base:'#087bd0',dark:'#06366f',light:'#7be5ff',gem:'#168dff'},
+    {base:'#bd176c',dark:'#610b42',light:'#ff8bc8',gem:'#ed2b91'}
   ];
   const p=palettes[index%palettes.length];
-  c.save();
-  // 금속 고리와 작은 걸이: 사진 원 위쪽에 실제 장식처럼 보이도록 배치
-  c.lineCap='round';c.lineJoin='round';
-  c.shadowColor='rgba(35,18,4,.65)';c.shadowBlur=4;c.shadowOffsetY=2;
-  c.beginPath();c.moveTo(x,y-r+3);c.bezierCurveTo(x-2,y-r-9,x-1,y-r-17,x,y-r-18);
-  c.strokeStyle='#6c4517';c.lineWidth=3.2;c.stroke();
-  c.shadowColor='transparent';c.shadowBlur=0;c.shadowOffsetY=0;
-  c.beginPath();c.moveTo(x,y-r+3);c.bezierCurveTo(x-2,y-r-9,x-1,y-r-17,x,y-r-18);
-  c.strokeStyle='#ffe7a0';c.lineWidth=1.15;c.stroke();
-  // 장식 윗부분의 리본 고리/금속 캡
-  const capY=y-r-2;
-  const cap=c.createLinearGradient(x-8,capY-5,x+8,capY+7);
-  cap.addColorStop(0,'#fff4c1');cap.addColorStop(.35,p[1]);cap.addColorStop(.7,p[0]);cap.addColorStop(1,'#fff0b0');
-  c.fillStyle=cap;c.strokeStyle='#6d4312';c.lineWidth=1.2;
-  c.beginPath();c.moveTo(x-7,capY-5);c.quadraticCurveTo(x,capY-9,x+7,capY-5);c.lineTo(x+6,capY+5);c.quadraticCurveTo(x,capY+9,x-6,capY+5);c.closePath();c.fill();c.stroke();
-  c.strokeStyle='rgba(255,248,210,.95)';c.lineWidth=.8;c.beginPath();c.moveTo(x-4,capY-4);c.quadraticCurveTo(x,capY-6,x+4,capY-4);c.stroke();
-  // 다층 컬러 에나멜 테두리
-  c.shadowColor='rgba(30,12,0,.58)';c.shadowBlur=7;c.shadowOffsetY=2;
-  c.beginPath();c.arc(x,y,r+1,0,Math.PI*2);c.lineWidth=8;c.strokeStyle=p[0];c.stroke();
-  c.shadowColor='transparent';c.shadowBlur=0;c.shadowOffsetY=0;
-  const metal=c.createLinearGradient(x-r,y-r,x+r,y+r);
-  metal.addColorStop(0,'#fff6c9');metal.addColorStop(.18,p[1]);metal.addColorStop(.38,p[2]);metal.addColorStop(.58,p[1]);metal.addColorStop(.78,p[0]);metal.addColorStop(1,'#ffe9a1');
-  c.beginPath();c.arc(x,y,r-1,0,Math.PI*2);c.lineWidth=5.5;c.strokeStyle=metal;c.stroke();
-  c.beginPath();c.arc(x,y,r-4,0,Math.PI*2);c.lineWidth=1.5;c.strokeStyle='rgba(255,250,221,.98)';c.stroke();
-  c.beginPath();c.arc(x,y,r+4,Math.PI*1.08,Math.PI*1.88);c.lineWidth=1.1;c.strokeStyle='rgba(255,255,225,.9)';c.stroke();
-  // 테두리 위 반짝이는 작은 점 장식
-  for(let j=0;j<8;j++){
-    const a=(-Math.PI/2)+(j/8)*Math.PI*2,rr=r+1;
-    const sx=x+Math.cos(a)*rr,sy=y+Math.sin(a)*rr,sz=(j%2?1.25:1.9);
-    c.fillStyle=j%2?'#fff8d8':'#fff0a0';c.shadowColor='#fff1a8';c.shadowBlur=5;
-    c.beginPath();c.arc(sx,sy,sz,0,Math.PI*2);c.fill();
+  c.save(); c.lineCap='round'; c.lineJoin='round';
+
+  // 실제 장식처럼 보이는 위쪽 고리와 금속 캡
+  const loopY=y-r-15;
+  c.shadowColor='rgba(24,10,0,.65)'; c.shadowBlur=5; c.shadowOffsetY=2;
+  c.beginPath(); c.ellipse(x,loopY,5.2,9.5,-.08,0,Math.PI*2);
+  c.strokeStyle='#70400d'; c.lineWidth=4.8; c.stroke();
+  c.shadowColor='transparent'; c.shadowBlur=0; c.shadowOffsetY=0;
+  c.beginPath(); c.ellipse(x,loopY,5.2,9.5,-.08,0,Math.PI*2);
+  c.strokeStyle='#fff0a8'; c.lineWidth=2.1; c.stroke();
+  c.beginPath(); c.ellipse(x-1,loopY-1,2.7,6.4,-.08,Math.PI*1.08,Math.PI*1.9);
+  c.strokeStyle='#ffffff'; c.lineWidth=1; c.stroke();
+
+  const capY=y-r-3;
+  const cap=c.createLinearGradient(x-10,capY-7,x+10,capY+8);
+  cap.addColorStop(0,'#fffbd1'); cap.addColorStop(.18,'#e8a82d');
+  cap.addColorStop(.38,'#fff4ad'); cap.addColorStop(.62,'#a85a08');
+  cap.addColorStop(.82,'#ffe88a'); cap.addColorStop(1,'#7b3c08');
+  c.fillStyle=cap; c.strokeStyle='#613307'; c.lineWidth=1.4;
+  c.beginPath(); c.moveTo(x-8,capY-6); c.quadraticCurveTo(x,capY-11,x+8,capY-6);
+  c.lineTo(x+7,capY+5); c.quadraticCurveTo(x,capY+10,x-7,capY+5); c.closePath(); c.fill(); c.stroke();
+  c.strokeStyle='rgba(255,255,225,.98)'; c.lineWidth=1.2;
+  c.beginPath(); c.moveTo(x-5,capY-5); c.quadraticCurveTo(x,capY-8,x+5,capY-5); c.stroke();
+  c.fillStyle='#fff6c4'; c.beginPath(); c.arc(x,capY+1,1.6,0,Math.PI*2); c.fill();
+
+  // 깊은 그림자와 두꺼운 컬러 에나멜 외곽 (기존보다 약 50% 두껍게)
+  c.shadowColor='rgba(20,5,0,.72)'; c.shadowBlur=9; c.shadowOffsetY=3;
+  c.beginPath(); c.arc(x,y,r+1,0,Math.PI*2);
+  c.lineWidth=12; c.strokeStyle=p.dark; c.stroke();
+  c.shadowColor='transparent'; c.shadowBlur=0; c.shadowOffsetY=0;
+
+  // 외곽 에나멜의 입체 그라데이션
+  const enamel=c.createLinearGradient(x-r,y-r,x+r,y+r);
+  enamel.addColorStop(0,p.light); enamel.addColorStop(.16,p.base);
+  enamel.addColorStop(.36,p.gem); enamel.addColorStop(.56,p.dark);
+  enamel.addColorStop(.76,p.base); enamel.addColorStop(1,p.light);
+  c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.lineWidth=9.5; c.strokeStyle=enamel; c.stroke();
+
+  // 금색 이중 금속 테두리와 밝은 하이라이트
+  const gold=c.createLinearGradient(x-r,y-r,x+r,y+r);
+  gold.addColorStop(0,'#fffde0'); gold.addColorStop(.13,'#ffdf67');
+  gold.addColorStop(.28,'#a95b08'); gold.addColorStop(.43,'#fff5b4');
+  gold.addColorStop(.58,'#d58a13'); gold.addColorStop(.76,'#fff0a0');
+  gold.addColorStop(.9,'#8c4708'); gold.addColorStop(1,'#fffbd5');
+  c.beginPath(); c.arc(x,y,r-5.1,0,Math.PI*2); c.lineWidth=4.2; c.strokeStyle=gold; c.stroke();
+  c.beginPath(); c.arc(x,y,r-8.1,0,Math.PI*2); c.lineWidth=1.8;
+  c.strokeStyle='rgba(255,255,231,.98)'; c.stroke();
+  c.beginPath(); c.arc(x,y,r+5.5,Math.PI*1.08,Math.PI*1.92);
+  c.lineWidth=1.6; c.strokeStyle='rgba(255,255,238,.95)'; c.stroke();
+
+  // 장식 테두리의 보석 스터드와 작은 금색 구슬
+  for(let j=0;j<24;j++){
+    const a=-Math.PI/2+j*Math.PI*2/24, rr=r+0.3;
+    const sx=x+Math.cos(a)*rr, sy=y+Math.sin(a)*rr;
+    const sz=(j%2===0)?2.15:1.45;
+    c.shadowColor=j%2===0?p.light:'#fff3a4'; c.shadowBlur=5;
+    const bead=c.createRadialGradient(sx-sz*.4,sy-sz*.45,.2,sx,sy,sz*1.5);
+    bead.addColorStop(0,'#ffffff'); bead.addColorStop(.25,j%2===0?p.light:'#fff2b2');
+    bead.addColorStop(.65,j%2===0?p.gem:'#d28a18'); bead.addColorStop(1,p.dark);
+    c.fillStyle=bead; c.beginPath(); c.arc(sx,sy,sz,0,Math.PI*2); c.fill();
+    c.shadowBlur=0;
   }
-  // 좌상단의 별빛 하이라이트
-  c.shadowColor='#fff4bd';c.shadowBlur=7;c.strokeStyle='rgba(255,255,235,.95)';c.lineWidth=1.1;
-  c.beginPath();c.moveTo(x-r*.72,y-r*.36);c.lineTo(x-r*.62,y-r*.36);c.moveTo(x-r*.67,y-r*.41);c.lineTo(x-r*.67,y-r*.31);c.stroke();
+
+  // 좌우 대칭의 작은 금속 장식 문양
+  for(const side of [-1,1]){
+    c.save(); c.translate(x+side*(r-7),y); c.rotate(side*.18);
+    c.shadowColor='rgba(255,225,120,.7)'; c.shadowBlur=4;
+    c.strokeStyle='#fff0a0'; c.lineWidth=1.15;
+    c.beginPath(); c.moveTo(-2,-7); c.quadraticCurveTo(5,-3,0,0);
+    c.quadraticCurveTo(5,3,-2,7); c.stroke();
+    c.fillStyle='#fff8cf'; c.beginPath(); c.arc(0,0,1.6,0,Math.PI*2); c.fill();
+    c.restore();
+  }
+
+  // 네 방향의 별빛 반짝임
+  const glints=[[-.68,-.48,1],[.68,-.48,.78],[-.68,.48,.7],[.68,.48,.9]];
+  glints.forEach(([dx,dy,k])=>{
+    const gx=x+dx*r, gy=y+dy*r, z=3.8*k;
+    c.shadowColor='#fff8b7'; c.shadowBlur=9;
+    c.strokeStyle='rgba(255,255,240,.98)'; c.lineWidth=1.35;
+    c.beginPath(); c.moveTo(gx-z*1.8,gy); c.lineTo(gx+z*1.8,gy);
+    c.moveTo(gx,gy-z*1.8); c.lineTo(gx,gy+z*1.8); c.stroke();
+    c.fillStyle='#fff'; c.beginPath(); c.arc(gx,gy,1.35,0,Math.PI*2); c.fill();
+  });
   c.restore();
 }
 function drawSlot(i,e){
