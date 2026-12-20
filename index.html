@@ -270,7 +270,25 @@ function renderList(){
   });
   $('cnt').textContent=keys.length+'명 등록 · 빈 자리 '+(SLOTS.length-keys.length)+'개 남음'+(isAdmin?' · 관리자 관리 모드':'');
 }
+function dl(name,data,type){
+  const blob = data instanceof Blob
+    ? data
+    : new Blob([data], {type});
 
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+
+  a.href = url;
+  a.download = name;
+
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 3000);
+}
 $('png').onclick=()=>{
   mode='O';render();
   cv.toBlob(b=>{
